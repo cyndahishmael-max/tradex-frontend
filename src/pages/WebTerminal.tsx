@@ -1,126 +1,129 @@
- import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { createChart, ColorType, CrosshairMode } from 'lightweight-charts';
-import { TrendingUp, TrendingDown, Search, Settings, Maximize2 } from 'lucide-react';
-
-const generateData = () => {
-  const data = [];
-  let price = 1.0850;
-  let time = Math.floor(new Date('2024-01-01').getTime() / 1000);
-  for (let i = 0; i < 200; i++) {
-    const open = price;
-    const close = price + (Math.random() - 0.5) * 0.0020;
-    const high = Math.max(open, close) + Math.random() * 0.0010;
-    const low = Math.min(open, close) - Math.random() * 0.0010;
-    data.push({ time: time + i * 86400, open, high, low, close });
-    price = close;
-  }
-  return data;
-};
-
-const ASSETS = [
-  { symbol: 'EUR/USD', price: 1.0854, change: 0.12 },
-  { symbol: 'GBP/USD', price: 1.2640, change: -0.05 },
-  { symbol: 'USD/JPY', price: 149.20, change: 0.34 },
-  { symbol: 'XAU/USD', price: 2035.50, change: 1.20 },
-  { symbol: 'BTC/USD', price: 43250.00, change: 2.50 },
-  { symbol: 'ETH/USD', price: 2280.00, change: -1.10 },
-];
+import { TrendingUp, TrendingDown, DollarSign, Activity } from 'lucide-react';
 
 export default function WebTerminal() {
   const chartContainerRef = useRef<HTMLDivElement>(null);
-  const [selectedAsset, setSelectedAsset] = useState('EUR/USD');
-  const [lotSize, setLotSize] = useState('0.01');
-  const [sl, setSl] = useState('');
-  const [tp, setTp] = useState('');
 
   useEffect(() => {
     if (!chartContainerRef.current) return;
-    const container = chartContainerRef.current;
-    container.innerHTML = '';
-    const chart = createChart(container, {
-      width: container.clientWidth,
-      height: container.clientHeight,
-      layout: { background: { type: ColorType.Solid, color: '#0b0e11' }, textColor: '#9ca3af' },
-      grid: { vertLines: { color: '#1d242e' }, horzLines: { color: '#1d242e' } },
-      crosshair: { mode: CrosshairMode.Normal },
-      rightPriceScale: { borderColor: '#262f3b' },
-      timeScale: { borderColor: '#262f3b' },
+
+    const chart = createChart(chartContainerRef.current, {
+      layout: {
+        background: { type: ColorType.Solid, color: '#151a21' },
+        textColor: '#9ca3af',
+      },
+      grid: {
+        vertLines: { color: '#262f3b' },
+        horzLines: { color: '#262f3b' },
+      },
+      width: chartContainerRef.current.clientWidth,
+      height: 400,
+      crosshair: {
+        mode: CrosshairMode.Normal,
+      },
+      rightPriceScale: {
+        borderColor: '#262f3b',
+      },
+      timeScale: {
+        borderColor: '#262f3b',
+        timeVisible: true,
+      },
     });
-    const candleSeries = chart.addCandlestickSeries({ upColor: '#16c784', downColor: '#ea3943', borderVisible: false, wickUpColor: '#16c784', wickDownColor: '#ea3943' });
-    candleSeries.setData(generateData());
+
+    const candleSeries = chart.addCandlestickSeries({
+      upColor: '#16c784',
+      downColor: '#ea3943',
+      borderDownColor: '#ea3943',
+      borderUpColor: '#16c784',
+      wickDownColor: '#ea3943',
+      wickUpColor: '#16c784',
+    });
+
+    // FIX: Using string dates ('YYYY-MM-DD') instead of numbers to fix TypeScript error
+    const data = [
+      { time: '2024-11-01', open: 180.00, high: 182.00, low: 179.00, close: 181.00 },
+      { time: '2024-11-02', open: 181.00, high: 183.00, low: 180.00, close: 182.50 },
+      { time: '2024-11-03', open: 182.50, high: 184.00, low: 181.50, close: 183.00 },
+      { time: '2024-11-04', open: 183.00, high: 183.50, low: 181.00, close: 181.50 },
+      { time: '2024-11-05', open: 181.50, high: 182.00, low: 179.50, close: 180.00 },
+      { time: '2024-11-06', open: 180.00, high: 181.00, low: 178.00, close: 179.00 },
+      { time: '2024-11-07', open: 179.00, high: 180.50, low: 178.50, close: 180.00 },
+      { time: '2024-11-08', open: 180.00, high: 182.50, low: 179.50, close: 182.00 },
+      { time: '2024-11-09', open: 182.00, high: 184.00, low: 181.50, close: 183.50 },
+      { time: '2024-11-10', open: 183.50, high: 185.00, low: 183.00, close: 184.50 },
+      { time: '2024-11-11', open: 184.50, high: 186.00, low: 184.00, close: 185.50 },
+      { time: '2024-11-12', open: 185.50, high: 187.00, low: 185.00, close: 186.50 },
+    ];
+
+    candleSeries.setData(data);
     chart.timeScale().fitContent();
-    const handleResize = () => { chart.applyOptions({ width: container.clientWidth, height: container.clientHeight }); };
+
+    const handleResize = () => {
+      if (chartContainerRef.current) {
+        chart.applyOptions({ width: chartContainerRef.current.clientWidth });
+      }
+    };
     window.addEventListener('resize', handleResize);
-    return () => { window.removeEventListener('resize', handleResize); chart.remove(); };
-  }, [selectedAsset]);
+
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      chart.remove();
+    };
+  }, []);
 
   return (
-    <div className="flex flex-col h-full w-full bg-[#0b0e11]">
-      <div className="h-12 flex items-center justify-between bg-[#151a21] border-b border-[#262f3b] px-4 shrink-0">
-        <div className="flex items-center gap-4">
-          <h2 className="text-lg font-bold text-white flex items-center gap-2">{selectedAsset} <span className="text-[#16c784] text-sm font-normal">1.0854</span></h2>
-          <div className="flex gap-2 text-xs"><span className="bg-[#1d242e] px-2 py-1 rounded text-gray-400">Spread: 0.6</span><span className="bg-[#1d242e] px-2 py-1 rounded text-gray-400">Leverage: 1:2000</span></div>
+    <div className="max-w-7xl mx-auto p-6">
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-full bg-[#ffde02] flex items-center justify-center font-bold text-black">
+            X
+          </div>
+          <div>
+            <h1 className="text-xl font-bold text-white">BTC/USD</h1>
+            <p className="text-xs text-gray-400">Bitcoin / US Dollar</p>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <button className="p-2 text-gray-400 hover:text-white"><Search size={16} /></button>
-          <button className="p-2 text-gray-400 hover:text-white"><Settings size={16} /></button>
-          <button className="p-2 text-gray-400 hover:text-white"><Maximize2 size={16} /></button>
+        <div className="text-right">
+          <p className="text-2xl font-bold text-white">$43,250.00</p>
+          <p className="text-sm text-[#16c784] flex items-center justify-end gap-1">
+            <TrendingUp size={14} /> +2.45%
+          </p>
         </div>
       </div>
-      <div className="flex flex-1 overflow-hidden">
-        <div className="w-64 bg-[#151a21] border-r border-[#262f3b] flex flex-col shrink-0">
-          <div className="p-3 border-b border-[#262f3b]">
-            <div className="relative">
-              <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-gray-500" />
-              <input type="text" placeholder="Search symbol..." className="w-full bg-[#0b0e11] border border-[#262f3b] rounded pl-7 pr-2 py-1.5 text-xs text-white focus:outline-none focus:border-[#ffde02]" />
+
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
+        <div className="lg:col-span-3 bg-[#151a21] border border-[#262f3b] rounded-xl p-4">
+          <div ref={chartContainerRef} className="w-full" />
+        </div>
+
+        <div className="bg-[#151a21] border border-[#262f3b] rounded-xl p-4 flex flex-col gap-4">
+          <div className="grid grid-cols-2 gap-2">
+            <div className="bg-[#0b0e11] rounded-lg p-3">
+              <p className="text-[10px] text-gray-400 uppercase flex items-center gap-1"><DollarSign size={10} /> 24h High</p>
+              <p className="text-sm font-bold text-white">$44,100</p>
+            </div>
+            <div className="bg-[#0b0e11] rounded-lg p-3">
+              <p className="text-[10px] text-gray-400 uppercase flex items-center gap-1"><DollarSign size={10} /> 24h Low</p>
+              <p className="text-sm font-bold text-white">$42,800</p>
+            </div>
+            <div className="bg-[#0b0e11] rounded-lg p-3">
+              <p className="text-[10px] text-gray-400 uppercase flex items-center gap-1"><Activity size={10} /> Volume</p>
+              <p className="text-sm font-bold text-white">1.2B</p>
+            </div>
+            <div className="bg-[#0b0e11] rounded-lg p-3">
+              <p className="text-[10px] text-gray-400 uppercase flex items-center gap-1"><TrendingDown size={10} /> 24h Change</p>
+              <p className="text-sm font-bold text-[#16c784]">+2.45%</p>
             </div>
           </div>
-          <div className="flex-1 overflow-y-auto">
-            {ASSETS.map(asset => (
-              <div key={asset.symbol} onClick={() => setSelectedAsset(asset.symbol)} className={`flex justify-between items-center p-3 border-b border-[#262f3b] cursor-pointer hover:bg-[#1d242e] ${selectedAsset === asset.symbol ? 'bg-[#ffde02]/10 border-l-2 border-l-[#ffde02]' : ''}`}>
-                <div><p className="text-sm font-semibold text-white">{asset.symbol}</p><p className="text-[10px] text-gray-500">Forex</p></div>
-                <div className="text-right">
-                  <p className="text-sm font-mono text-white">{asset.price}</p>
-                  <p className={`text-[10px] flex items-center justify-end gap-1 ${asset.change >= 0 ? 'text-[#16c784]' : 'text-[#ea3943]'}`}>{asset.change >= 0 ? <TrendingUp size={10} /> : <TrendingDown size={10} />}{Math.abs(asset.change)}%</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-        <div className="flex-1 bg-[#0b0e11] relative flex flex-col min-h-0 p-2">
-          <div ref={chartContainerRef} className="w-full h-[500px] bg-[#0b0e11] rounded-lg border border-[#262f3b]" />
-        </div>
-        <div className="w-72 bg-[#151a21] border-l border-[#262f3b] flex flex-col p-4 shrink-0">
-          <h3 className="text-sm font-bold text-white mb-4">New Order</h3>
-          <div className="space-y-3">
-            <div>
-              <label className="block text-[10px] text-gray-400 uppercase mb-1">Volume (Lots)</label>
-              <div className="flex items-center bg-[#0b0e11] border border-[#262f3b] rounded">
-                <button onClick={() => setLotSize(prev => (parseFloat(prev) - 0.01).toFixed(2))} className="px-3 py-2 text-gray-400 hover:text-white">-</button>
-                <input type="text" value={lotSize} onChange={e => setLotSize(e.target.value)} className="flex-1 bg-transparent text-center text-white text-sm font-bold focus:outline-none" />
-                <button onClick={() => setLotSize(prev => (parseFloat(prev) + 0.01).toFixed(2))} className="px-3 py-2 text-gray-400 hover:text-white">+</button>
-              </div>
-            </div>
-            <div><label className="block text-[10px] text-gray-400 uppercase mb-1">Stop Loss</label><input type="number" value={sl} onChange={e => setSl(e.target.value)} placeholder="0.0000" className="w-full bg-[#0b0e11] border border-[#262f3b] rounded px-3 py-2 text-sm text-white focus:border-[#ffde02] focus:outline-none" /></div>
-            <div><label className="block text-[10px] text-gray-400 uppercase mb-1">Take Profit</label><input type="number" value={tp} onChange={e => setTp(e.target.value)} placeholder="0.0000" className="w-full bg-[#0b0e11] border border-[#262f3b] rounded px-3 py-2 text-sm text-white focus:border-[#ffde02] focus:outline-none" /></div>
-          </div>
-          <div className="mt-6 space-y-2">
-            <button className="w-full bg-[#ea3943] hover:brightness-110 text-white py-3 rounded-lg font-bold flex flex-col items-center transition"><span className="text-[10px] uppercase opacity-80">Sell</span><span className="text-lg font-mono">1.0852</span></button>
-            <button className="w-full bg-[#16c784] hover:brightness-110 text-white py-3 rounded-lg font-bold flex flex-col items-center transition"><span className="text-[10px] uppercase opacity-80">Buy</span><span className="text-lg font-mono">1.0856</span></button>
-          </div>
-          <div className="mt-auto pt-4 border-t border-[#262f3b]"><p className="text-[10px] text-gray-500 text-center">Margin required: $5.42</p></div>
-        </div>
-      </div>
-      <div className="h-48 bg-[#151a21] border-t border-[#262f3b] overflow-y-auto shrink-0">
-        <div className="flex border-b border-[#262f3b] text-[10px] uppercase text-gray-400 font-semibold">
-          <div className="px-4 py-2">Ticket</div><div className="px-4 py-2">Symbol</div><div className="px-4 py-2">Type</div><div className="px-4 py-2">Volume</div><div className="px-4 py-2">Open Price</div><div className="px-4 py-2">Current</div><div className="px-4 py-2">SL</div><div className="px-4 py-2">TP</div><div className="px-4 py-2 text-right">Profit</div>
-        </div>
-        <div className="text-xs text-gray-300">
-          <div className="flex border-b border-[#262f3b]/50 hover:bg-[#1d242e]">
-            <div className="px-4 py-2 text-gray-500">#27194830</div><div className="px-4 py-2 font-semibold text-white">EUR/USD</div><div className="px-4 py-2 text-[#16c784]">Buy</div><div className="px-4 py-2">0.01</div><div className="px-4 py-2">1.0845</div><div className="px-4 py-2">1.0854</div><div className="px-4 py-2 text-gray-500">-</div><div className="px-4 py-2 text-gray-500">-</div><div className="px-4 py-2 text-right text-[#16c784] font-bold">+$0.90</div>
-          </div>
-          <div className="flex border-b border-[#262f3b]/50 hover:bg-[#1d242e]">
-            <div className="px-4 py-2 text-gray-500">#27194831</div><div className="px-4 py-2 font-semibold text-white">XAU/USD</div><div className="px-4 py-2 text-[#ea3943]">Sell</div><div className="px-4 py-2">0.02</div><div className="px-4 py-2">2040.00</div><div className="px-4 py-2">2035.50</div><div className="px-4 py-2">2050.00</div><div className="px-4 py-2">2020.00</div><div className="px-4 py-2 text-right text-[#16c784] font-bold">+$9.00</div>
+
+          <div className="flex flex-col gap-2 mt-2">
+            <button className="w-full bg-[#16c784] text-white py-3 rounded-lg font-bold hover:brightness-110 transition">
+              Buy / Long
+            </button>
+            <button className="w-full bg-[#ea3943] text-white py-3 rounded-lg font-bold hover:brightness-110 transition">
+              Sell / Short
+            </button>
           </div>
         </div>
       </div>
